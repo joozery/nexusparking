@@ -1,10 +1,10 @@
 import fs from 'fs/promises'
-import path from 'path'
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { COOKIE_NAME, verifyToken } from '@/lib/auth'
 import { connectDB } from '@/lib/mongodb'
 import { CustomerRegistration } from '@/models/CustomerRegistration'
+import { readCustomerRegistrationFile } from '@/lib/customerRegistrationFiles'
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ ref: string }> }) {
   const token = (await cookies()).get(COOKIE_NAME)?.value
@@ -20,9 +20,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ ref:
   const filePath = photoType === 'id-card' ? row.idCardPhotoPath : photoType === 'vehicle' ? row.vehicleRegistrationPhotoPath : row.vehiclePhotoPath
   if (!filePath) return NextResponse.json({ error: 'ไม่พบไฟล์เอกสาร' }, { status: 404 })
   try {
-    const body = await fs.readFile(filePath)
-    const ext = path.extname(filePath).toLowerCase()
-    const contentType = ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : 'image/jpeg'
+    const stored = await readCustomerRegistrationFile(filePath)
+    const body = stored?.body ?? await fs.readFile(filePath)
+    const contentType = stored?.contentType ?? (filePath.toLowerCase().endsWith('.png') ? 'image/png' : filePath.toLowerCase().endsWith('.webp') ? 'image/webp' : 'image/jpeg')
     return new NextResponse(body, { headers: { 'Content-Type': contentType, 'Cache-Control': 'private, no-store' } })
   } catch {
     return NextResponse.json({ error: 'ไม่พบไฟล์เอกสาร' }, { status: 404 })

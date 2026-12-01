@@ -1,14 +1,12 @@
 import { randomInt } from 'node:crypto'
-import fs from 'fs/promises'
-import path from 'path'
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { COOKIE_NAME, verifyToken } from '@/lib/auth'
 import { connectDB } from '@/lib/mongodb'
 import { CustomerFormLink } from '@/models/CustomerFormLink'
 import { CustomerRegistration } from '@/models/CustomerRegistration'
+import { deleteCustomerRegistrationFile, saveCustomerRegistrationImage } from '@/lib/customerRegistrationFiles'
 
-const STORAGE_DIR = path.join(process.env.CAPTURE_DIR ?? path.join(process.cwd(), 'captures'), 'customer-registrations')
 
 export async function GET(req: NextRequest) {
   const token = (await cookies()).get(COOKIE_NAME)?.value
@@ -29,11 +27,7 @@ function clean(value: FormDataEntryValue | null, max: number) {
 async function saveImage(file: File, ref: string, label: string) {
   if (!file.type.startsWith('image/')) throw new Error('รองรับเฉพาะไฟล์รูปภาพ')
   if (file.size > 8 * 1024 * 1024) throw new Error('รูปภาพต้องมีขนาดไม่เกิน 8 MB')
-  const ext = (file.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg').replace(/[^a-z0-9]/gi, '') || 'jpg'
-  const filePath = path.join(STORAGE_DIR, `${ref}_${label}.${ext}`)
-  await fs.mkdir(STORAGE_DIR, { recursive: true })
-  await fs.writeFile(filePath, Buffer.from(await file.arrayBuffer()))
-  return filePath
+  return saveCustomerRegistrationImage(file, ref, label)
 }
 
 export async function POST(req: NextRequest) {
@@ -116,9 +110,9 @@ export async function POST(req: NextRequest) {
       }
       await CustomerRegistration.create({ kind: link.kind, refCode, linkSlug: slug, fullName, phone, firstName, lastName, bankName, accountName, accountNumber, idNumber, vehicleType, plate, province, vehicleBrand, vehicleModel, vehicleColor, entryDate, consentAccepted, privacyAccepted, privacyAcceptedAt: new Date(), idCardPhotoPath, vehicleRegistrationPhotoPath, vehiclePhotoPath })
     } catch (error) {
-      await fs.unlink(idCardPhotoPath).catch(() => {})
-      if (vehicleRegistrationPhotoPath) await fs.unlink(vehicleRegistrationPhotoPath).catch(() => {})
-      if (vehiclePhotoPath) await fs.unlink(vehiclePhotoPath).catch(() => {})
+      await deleteCustomerRegistrationFile(idCardPhotoPath)
+      await deleteCustomerRegistrationFile(vehicleRegistrationPhotoPath)
+      await deleteCustomerRegistrationFile(vehiclePhotoPath)
       throw error
     }
     return NextResponse.json({ success: true, refCode, createdAt: new Date().toISOString() })
