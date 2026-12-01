@@ -26,6 +26,7 @@ import { useToast } from '@/components/ui/Toast'
 import { triggerBarrierClient } from '@/lib/barrierClient'
 import { createHidScan, hidKey } from '@/lib/hidScan'
 import { convertThaiToEn, normalizeUid, toAsciiNumber, toAsciiPlate } from '@/lib/thaiInput'
+import { isRefCodeForKind, refPlaceholder } from '@/lib/refCode'
 import {
   isSerialSupported, connectSerialReader, getReaderBaud, setReaderBaud,
   type SerialReaderHandle,
@@ -266,7 +267,7 @@ export default function OperatorPage() {
 
   async function lookupReturnRegistration() {
     setReturnRefError(''); setReturnRegistration(null)
-    if (!/^A20-[0-9]{6}$/.test(returnRef)) return setReturnRefError('กรุณากรอกเลข Ref รูปแบบ A20-123456')
+    if (!isRefCodeForKind(returnRef, 'return')) return setReturnRefError('กรุณากรอกเลข Ref รูปแบบ TR-123456')
     setReturnLookupBusy(true)
     try {
       const res = await fetch(`/api/customer-registration/lookup?kind=return&ref=${encodeURIComponent(returnRef)}`)
@@ -1301,7 +1302,7 @@ export default function OperatorPage() {
             </label>
             <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
               <p className="font-bold">เลข Ref การคืนบัตร <span className="text-red-600">*</span></p>
-              <div className="mt-2 flex gap-2"><input value={returnRef} onChange={e => { setReturnRef(e.target.value.toUpperCase().replace(/\s/g, '').slice(0, 10)); setReturnRegistration(null); setReturnRefError('') }} placeholder="A20-123456" className="min-w-0 flex-1 rounded-lg border bg-white px-3 py-2 font-mono" disabled={refunding} /><button type="button" onClick={() => void lookupReturnRegistration()} disabled={returnLookupBusy || refunding} className="rounded-lg bg-amber-600 px-3 py-2 font-bold text-white disabled:opacity-50">{returnLookupBusy ? 'ค้นหา...' : 'ค้นหา'}</button></div>
+              <div className="mt-2 flex gap-2"><input value={returnRef} onChange={e => { setReturnRef(e.target.value.toUpperCase().replace(/\s/g, '').slice(0, 10)); setReturnRegistration(null); setReturnRefError('') }} placeholder={refPlaceholder('return')} className="min-w-0 flex-1 rounded-lg border bg-white px-3 py-2 font-mono" disabled={refunding} /><button type="button" onClick={() => void lookupReturnRegistration()} disabled={returnLookupBusy || refunding} className="rounded-lg bg-amber-600 px-3 py-2 font-bold text-white disabled:opacity-50">{returnLookupBusy ? 'ค้นหา...' : 'ค้นหา'}</button></div>
               {returnRefError && <p className="mt-2 text-sm text-red-600">{returnRefError}</p>}
               {returnRegistration && <div className="mt-3 rounded-lg bg-white p-3 text-sm"><p>ชื่อ–นามสกุล: <strong>{returnRegistration.fullName}</strong></p><p>ทะเบียน: <strong>{returnRegistration.plate || '-'}</strong></p>{refundMethod === 'qr' && <><p>ธนาคาร: <strong>{returnRegistration.bankName || '-'}</strong></p><p>ชื่อบัญชี: <strong>{returnRegistration.accountName || '-'}</strong></p><p>เลขบัญชี: <strong>{returnRegistration.accountNumber ? `XXX-X-${returnRegistration.accountNumber.slice(-5)}` : '-'}</strong></p></>}</div>}
             </div>

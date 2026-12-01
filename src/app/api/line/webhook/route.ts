@@ -37,7 +37,7 @@ export async function POST(req: NextRequest) {
       const text = event.message?.type === 'text' ? event.message.text?.trim().toUpperCase() : ''
       if (!event.replyToken || !text) continue
 
-      const match = text.match(/\bA20-[0-9]{6}\b/)
+  const match = text.match(/\b(?:LT|TR|A20)-[0-9]{6}\b/)
       if (!match) continue
 
       const refCode = match[0]

@@ -1,4 +1,5 @@
 import { randomInt } from 'node:crypto'
+import fs from 'fs/promises'
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { COOKIE_NAME, verifyToken } from '@/lib/auth'
@@ -6,6 +7,7 @@ import { connectDB } from '@/lib/mongodb'
 import { CustomerFormLink } from '@/models/CustomerFormLink'
 import { CustomerRegistration } from '@/models/CustomerRegistration'
 import { deleteCustomerRegistrationFile, saveCustomerRegistrationImage } from '@/lib/customerRegistrationFiles'
+import { refPrefix } from '@/lib/refCode'
 
 
 export async function GET(req: NextRequest) {
@@ -18,6 +20,25 @@ export async function GET(req: NextRequest) {
     .select('refCode fullName phone firstName lastName bankName accountName accountNumber idNumber vehicleType plate province vehicleBrand vehicleModel vehicleColor entryDate consentAccepted verifiedAt createdAt')
     .sort({ createdAt: -1 }).limit(200).lean()
   return NextResponse.json({ registrations: rows })
+}
+
+export async function DELETE(req: NextRequest) {
+  const token = (await cookies()).get(COOKIE_NAME)?.value
+  const user = token ? verifyToken(token) : null
+  if (!user || !['admin', 'superadmin'].includes(user.role)) return NextResponse.json({ error: 'ไม่มีสิทธิ์ลบข้อมูล' }, { status: 403 })
+  const body = await req.json().catch(() => ({}))
+  const refCode = typeof body.refCode === 'string' ? body.refCode.trim().toUpperCase() : ''
+  if (!/^(?:LT|TR|A20)-[0-9]{6}$/.test(refCode)) return NextResponse.json({ error: 'เลข Ref ไม่ถูกต้อง' }, { status: 400 })
+  await connectDB()
+  const row = await CustomerRegistration.findOne({ refCode }).select('idCardPhotoPath vehicleRegistrationPhotoPath vehiclePhotoPath').lean()
+  if (!row) return NextResponse.json({ error: 'ไม่พบข้อมูลรายการนี้' }, { status: 404 })
+  const paths = [row.idCardPhotoPath, row.vehicleRegistrationPhotoPath, row.vehiclePhotoPath].filter((value): value is string => Boolean(value))
+  await Promise.all(paths.map(async value => {
+    await deleteCustomerRegistrationFile(value)
+    if (!value.startsWith('gridfs:')) await fs.unlink(value).catch(() => {})
+  }))
+  await CustomerRegistration.deleteOne({ refCode })
+  return NextResponse.json({ success: true, refCode })
 }
 
 function clean(value: FormDataEntryValue | null, max: number) {
@@ -94,7 +115,7 @@ export async function POST(req: NextRequest) {
 
     let refCode = ''
     for (let attempt = 0; attempt < 10; attempt += 1) {
-      const candidate = `A20-${String(randomInt(100000, 1000000))}`
+      const candidate = `${refPrefix(link.kind)}-${String(randomInt(100000, 1000000))}`
       if (!await CustomerRegistration.exists({ refCode: candidate })) { refCode = candidate; break }
     }
     if (!refCode) return NextResponse.json({ error: 'สร้างเลข Ref ไม่สำเร็จ กรุณาลองใหม่' }, { status: 503 })

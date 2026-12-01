@@ -12,6 +12,7 @@ import { calcFeeBreakdown, type OvernightConfig } from '@/lib/calcFee'
 import { toAsciiNumber } from '@/lib/thaiInput'
 import { nowLocal } from '@/lib/simulatorImport'
 import { EntryCapturePanel } from './CctvStrip'
+import { isRefCodeForKind, refPlaceholder } from '@/lib/refCode'
 
 export type PaymentMethod = 'cash' | 'qr'
 
@@ -165,7 +166,7 @@ export function CheckOutDialog({
     setCustomerRegistration(null)
     setCustomerName('')
     setReviewConfirmed(false)
-    if (!/^A20-[0-9]{6}$/.test(customerRef)) return setCustomerRefError('กรุณากรอกเลข Ref รูปแบบ A20-123456')
+    if (!isRefCodeForKind(customerRef, 'lost')) return setCustomerRefError('กรุณากรอกเลข Ref รูปแบบ LT-123456')
     setLookupBusy(true)
     try {
       const res = await fetch(`/api/customer-registration/lookup?kind=lost&ref=${encodeURIComponent(customerRef)}`)
@@ -360,7 +361,7 @@ export function CheckOutDialog({
                     {(isLostCard || lockedLostCard) && <input
                       value={customerRef}
                       onChange={e => { setCustomerRef(e.target.value.toUpperCase().replace(/\s/g, '').slice(0, 10)); setCustomerRegistration(null); setCustomerName(''); setReviewConfirmed(false); setCustomerRefError('') }}
-                      placeholder="Ref เช่น A20-123456"
+                      placeholder={`Ref เช่น ${refPlaceholder('lost')}`}
                       aria-label="เลข Ref ลูกค้า"
                       className="h-8 w-36 rounded-md border border-amber-300 bg-white px-2 text-xs font-mono font-bold text-slate-800 outline-none"
                       disabled={submitting}
@@ -567,7 +568,7 @@ export function CheckOutDialog({
                   submitting ||
                   (!!entryTime && (!Number.isFinite(exitTimeDate.getTime()) || exitTimeDate <= entryTime)) ||
                   (paymentMethod === 'cash' && cashReceived !== '' && change < 0)
-                  || ((isLostCard || lockedLostCard) && (!/^A20-[0-9]{6}$/.test(customerRef) || !customerRegistration || !reviewConfirmed))
+                  || ((isLostCard || lockedLostCard) && (!isRefCodeForKind(customerRef, 'lost') || !customerRegistration || !reviewConfirmed))
                 }
                 style={paymentMethod === 'qr' ? { background: '#7C3AED' } : { background: theme.hex600 }}
                 onClick={() => onConfirm(paymentMethod, selectedDiscount?._id, selectedDailyDiscount?._id, isLostCard || lockedLostCard, selectedFineId || undefined, customerRef || undefined)}
