@@ -46,7 +46,7 @@ function rows(data: RevenueSummaryData) {
     ['ค่าจอดรถ', data.summary.count, data.summary.total],
     ['ค่าปรับบัตรหายทั้งหมด', data.summary.lostCardCount, data.summary.lostFines],
     ['คืนค่าปรับบัตรหาย', data.summary.lostFineRefundCount, -(data.summary.lostFineRefunds ?? 0)],
-    ['Hold รอครบ 30 วัน', '', data.summary.lostCardHold ?? 0],
+    ['Hold รอครบ 3 วัน (ทดสอบ)', '', data.summary.lostCardHold ?? 0],
     ['รายได้บัตรหาย', '', data.summary.lostCardIncome ?? 0],
     ['รายได้รวมสุทธิ', data.summary.count, data.summary.total + (data.summary.lostCardIncome ?? 0)],
   ]
@@ -62,7 +62,7 @@ function rows(data: RevenueSummaryData) {
   const refundRows = (data.summary.lostFineRefundCount ?? 0) > 0
     ? [...refunds, ['รวมคืนค่าปรับบัตรหาย', '', data.summary.lostFineRefundCount, -(data.summary.lostFineRefunds ?? 0)]]
     : []
-  const holdRows = (data.lostCardHoldRows ?? []).map(row => ['Hold รอครบ 30 วัน', dateLabel(row.date), 1, row.amount])
+  const holdRows = (data.lostCardHoldRows ?? []).map(row => ['Hold รอครบ 3 วัน (ทดสอบ)', dateLabel(row.date), 1, row.amount])
   const incomeRows = (data.lostCardIncomeRows ?? []).map(row => ['รายได้บัตรหาย', dateLabel(row.date), 1, row.amount])
   void parking
   void lost
@@ -149,7 +149,7 @@ export function exportRevenueSummaryPDF(data: RevenueSummaryData) {
   table('ค่าจอดรถ', ['ประเภทรายการ', 'วันที่', 'จำนวนรถ/คัน', 'เป็นเงิน (บาท)'], [...parkingRows, ['รวมค่าจอดรถ', '', data.summary.count, money(data.summary.total)]])
   if (grouped.lost.length) table('บัตรหาย', ['ประเภทรายการ', 'วันที่', 'จำนวนรถ/คัน', 'เป็นเงิน (บาท)'], grouped.lost.map(row => [row[0], row[1], row[2], money(Number(row[3]))]))
   if (grouped.refunds.length) table('คืนค่าปรับบัตรหาย', ['ประเภทรายการ', 'วันที่คืนเงิน', 'จำนวนรถ/คัน', 'เป็นเงิน (บาท)'], grouped.refunds.map(row => [row[0], row[1], row[2], money(Number(row[3]))]))
-  table('Hold รอครบ 30 วัน', ['รายการ', 'วันที่ครบกำหนด', 'จำนวนรายการ', 'เป็นเงิน (บาท)'], holdExportRows.map(row => [row[0], row[1], row[2], money(Number(row[3]))]))
+  table('Hold รอครบ 3 วัน (ทดสอบ)', ['รายการ', 'วันที่ครบกำหนด', 'จำนวนรายการ', 'เป็นเงิน (บาท)'], holdExportRows.map(row => [row[0], row[1], row[2], money(Number(row[3]))]))
   table('รายได้บัตรหาย', ['รายการ', 'วันที่รับรู้รายได้', 'จำนวนรายการ', 'เป็นเงิน (บาท)'], incomeExportRows.map(row => [row[0], row[1], row[2], money(Number(row[3]))]))
   table('สรุปรวม', ['ประเภทรายการ', 'จำนวนรถ/คัน', 'เป็นเงิน (บาท)'], grouped.totals.map(row => [row[0], row[1], money(Number(row[2]))]))
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true })

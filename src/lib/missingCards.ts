@@ -19,7 +19,7 @@ export async function getCardStatusUids(uids: string[], occupiedUids: Set<string
   const lostVisits = latestCardVisits.filter(visit => !returnedSessions.has(String(visit.sessionId)) && !occupiedUids.has(visit._id)
     && (visit.lostCard === true || visit.lostFine > 0 || visit.status === 'lost'))
   const cancelledUids = new Set(lostVisits
-    .filter(visit => visit.exitTime && Date.now() >= new Date(visit.exitTime).getTime() + 30 * 24 * 60 * 60 * 1000)
+    .filter(visit => visit.exitTime && Date.now() >= new Date(visit.exitTime).getTime() + 3 * 24 * 60 * 60 * 1000)
     .map(visit => visit._id))
   const missingUids = new Set(lostVisits.filter(visit => !cancelledUids.has(visit._id)).map(visit => visit._id))
   return { missingUids, cancelledUids }

@@ -282,8 +282,8 @@ export default function OperatorPage() {
     if (!returnCard || refunding) return
     setRefunding(true)
     try {
-      if (!returnRegistration) { setReturnRefError('กรุณาค้นหาเลข Ref และตรวจสอบข้อมูลก่อน'); return }
-      const res = await fetch('/api/sessions/return-card', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sessionId: returnCard._id, paymentMethod: refundMethod, customerRef: returnRegistration.refCode }) })
+      if (refundMethod === 'qr' && !returnRegistration) { setReturnRefError('กรุณาค้นหาเลข Ref และตรวจสอบข้อมูลก่อน'); return }
+      const res = await fetch('/api/sessions/return-card', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sessionId: returnCard._id, paymentMethod: refundMethod, customerRef: returnRegistration?.refCode }) })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || 'บันทึกไม่สำเร็จ')
       setRefundReceipt({
@@ -297,9 +297,9 @@ export default function OperatorPage() {
         exitTime: returnCard.exitTime,
         customerRef: data.customerRef,
         customerName: data.customerName,
-        bankName: returnRegistration.bankName,
-        accountName: returnRegistration.accountName,
-        accountNumber: returnRegistration.accountNumber,
+        bankName: returnRegistration?.bankName,
+        accountName: returnRegistration?.accountName,
+        accountNumber: returnRegistration?.accountNumber,
         status: data.status,
       })
       setReturnCard(null)
@@ -1300,14 +1300,14 @@ export default function OperatorPage() {
             <label className="block">คืนเงินโดย
               <select className="ml-4 rounded-lg border p-2" value={refundMethod} disabled={refunding} onChange={e => setRefundMethod(e.target.value as 'cash' | 'qr')}><option value="cash">เงินสด</option><option value="qr">โอน / QR</option></select>
             </label>
-            <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
+            <div className={refundMethod === 'qr' ? 'rounded-xl border border-amber-200 bg-amber-50 p-4' : 'hidden'}>
               <p className="font-bold">เลข Ref การคืนบัตร <span className="text-red-600">*</span></p>
               <div className="mt-2 flex gap-2"><input value={returnRef} onChange={e => { setReturnRef(e.target.value.toUpperCase().replace(/\s/g, '').slice(0, 10)); setReturnRegistration(null); setReturnRefError('') }} placeholder={refPlaceholder('return')} className="min-w-0 flex-1 rounded-lg border bg-white px-3 py-2 font-mono" disabled={refunding} /><button type="button" onClick={() => void lookupReturnRegistration()} disabled={returnLookupBusy || refunding} className="rounded-lg bg-amber-600 px-3 py-2 font-bold text-white disabled:opacity-50">{returnLookupBusy ? 'ค้นหา...' : 'ค้นหา'}</button></div>
               {returnRefError && <p className="mt-2 text-sm text-red-600">{returnRefError}</p>}
               {returnRegistration && <div className="mt-3 rounded-lg bg-white p-3 text-sm"><p>ชื่อ–นามสกุล: <strong>{returnRegistration.fullName}</strong></p><p>ทะเบียน: <strong>{returnRegistration.plate || '-'}</strong></p>{refundMethod === 'qr' && <><p>ธนาคาร: <strong>{returnRegistration.bankName || '-'}</strong></p><p>ชื่อบัญชี: <strong>{returnRegistration.accountName || '-'}</strong></p><p>เลขบัญชี: <strong>{returnRegistration.accountNumber ? `XXX-X-${returnRegistration.accountNumber.slice(-5)}` : '-'}</strong></p></>}</div>}
             </div>
             <div className="flex gap-3"><button disabled={refunding} className="rounded-xl border px-5 py-3" onClick={() => setReturnCard(null)}>ยกเลิก</button>
-              <button disabled={refunding || !returnRegistration} className="flex-1 rounded-xl bg-emerald-600 px-5 py-3 font-bold text-white disabled:opacity-50" onClick={confirmCardReturn}>{refunding ? 'กำลังบันทึก…' : 'ยืนยันคืนบัตรและคืนค่าปรับ'}</button></div>
+              <button disabled={refunding || (refundMethod === 'qr' && !returnRegistration)} className="flex-1 rounded-xl bg-emerald-600 px-5 py-3 font-bold text-white disabled:opacity-50" onClick={confirmCardReturn}>{refunding ? 'กำลังบันทึก…' : 'ยืนยันคืนบัตรและคืนค่าปรับ'}</button></div>
           </DialogBody>
         </DialogContent>
       </Dialog>

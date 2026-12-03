@@ -72,7 +72,7 @@ export async function GET(req: NextRequest) {
     exitTime: { $gte: monthlyStart, $lte: new Date() },
   }
 
-  const recognitionStart = new Date(startDate.getTime() - 30 * 24 * 60 * 60 * 1000)
+  const recognitionStart = new Date(startDate.getTime() - 3 * 24 * 60 * 60 * 1000)
   const [reportSettings, reportSessions, monthlySessions, refundLedgerShifts, lostCardIncomeSessions] = await Promise.all([
     getSettings(),
     ParkingSession.find(reportSessionFilter).select('cardUid cardType entryTime exitTime fee totalFee durationMin lostFine lostCard status fineName fineAmount discountAmount paymentMethod').lean(),
@@ -336,12 +336,12 @@ export async function GET(req: NextRequest) {
   )
   const lostCardHold = lostCardSessions.reduce((sum, session) => {
     if (refundedAtBySessionId.has(String(session._id)) || !session.exitTime) return sum
-    const dueAt = new Date(session.exitTime.getTime() + 30 * 24 * 60 * 60 * 1000)
+    const dueAt = new Date(session.exitTime.getTime() + 3 * 24 * 60 * 60 * 1000)
     return now < dueAt ? sum + (session.lostFine ?? 0) : sum
   }, 0)
   const recognizedLostCardIncome = lostCardIncomeSessions.reduce((sum, session) => {
     if (!session.exitTime) return sum
-    const dueAt = new Date(session.exitTime.getTime() + 30 * 24 * 60 * 60 * 1000)
+    const dueAt = new Date(session.exitTime.getTime() + 3 * 24 * 60 * 60 * 1000)
     const refundedAt = refundedAtBySessionId.get(String(session._id))
     return dueAt >= startDate && dueAt <= refDate && (!refundedAt || refundedAt >= dueAt)
       ? sum + (session.lostFine ?? 0)
@@ -349,24 +349,24 @@ export async function GET(req: NextRequest) {
   }, 0)
   const recognizedLostCardIncomeCash = lostCardIncomeSessions.reduce((sum, session) => {
     if (!session.exitTime || session.paymentMethod !== 'cash') return sum
-    const dueAt = new Date(session.exitTime.getTime() + 30 * 24 * 60 * 60 * 1000)
+    const dueAt = new Date(session.exitTime.getTime() + 3 * 24 * 60 * 60 * 1000)
     const refundedAt = refundedAtBySessionId.get(String(session._id))
     return dueAt >= startDate && dueAt <= refDate && (!refundedAt || refundedAt >= dueAt) ? sum + (session.lostFine ?? 0) : sum
   }, 0)
   const recognizedLostCardIncomeTransfer = lostCardIncomeSessions.reduce((sum, session) => {
     if (!session.exitTime || session.paymentMethod !== 'qr') return sum
-    const dueAt = new Date(session.exitTime.getTime() + 30 * 24 * 60 * 60 * 1000)
+    const dueAt = new Date(session.exitTime.getTime() + 3 * 24 * 60 * 60 * 1000)
     const refundedAt = refundedAtBySessionId.get(String(session._id))
     return dueAt >= startDate && dueAt <= refDate && (!refundedAt || refundedAt >= dueAt) ? sum + (session.lostFine ?? 0) : sum
   }, 0)
   const lostCardHoldRows = lostCardSessions.flatMap(session => {
     if (!session.exitTime || refundedAtBySessionId.has(String(session._id))) return []
-    const dueAt = new Date(session.exitTime.getTime() + 30 * 24 * 60 * 60 * 1000)
+    const dueAt = new Date(session.exitTime.getTime() + 3 * 24 * 60 * 60 * 1000)
     return now < dueAt ? [{ date: dueAt.toISOString(), amount: session.lostFine ?? 0 }] : []
   })
   const lostCardIncomeRows = lostCardIncomeSessions.flatMap(session => {
     if (!session.exitTime) return []
-    const dueAt = new Date(session.exitTime.getTime() + 30 * 24 * 60 * 60 * 1000)
+    const dueAt = new Date(session.exitTime.getTime() + 3 * 24 * 60 * 60 * 1000)
     const refundedAt = refundedAtBySessionId.get(String(session._id))
     return dueAt >= startDate && dueAt <= refDate && (!refundedAt || refundedAt >= dueAt)
       ? [{ date: dueAt.toISOString(), amount: session.lostFine ?? 0 }]

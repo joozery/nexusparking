@@ -271,7 +271,7 @@ export default function ReportsPage() {
         const isLost = session.lostCard === true || session.lostFine > 0 || session.status === 'lost'
         if (!isLost || session.lostFine <= 0 || !session.exitTime) return [session]
         const parkingRow: HistoryExportRow = { ...session, lostFine: 0, lostCard: false, totalFee: Math.max(0, session.totalFee - session.lostFine) }
-        const dueAt = new Date(new Date(session.exitTime).getTime() + 30 * 24 * 60 * 60 * 1000)
+        const dueAt = new Date(new Date(session.exitTime).getTime() + 3 * 24 * 60 * 60 * 1000)
         const refund = (refundData.refunds ?? []).find((item: { sessionId: string; refundedAt: string }) => item.sessionId === session._id)
         const refundedBeforeDue = refund && new Date(refund.refundedAt).getTime() < dueAt.getTime()
         const eventType: HistoryExportRow['transactionType'] = refundedBeforeDue || dueAt > new Date() ? 'lost-hold' : 'lost-income'
@@ -484,8 +484,8 @@ export default function ReportsPage() {
                 { label: 'รายได้รวม',      value: `฿${fmt(data.summary.total + (data.summary.lostCardIncome ?? 0))}`,            sub: `เงินสด ฿${fmt((data.summary.cash ?? 0) + (data.summary.lostCardIncomeCash ?? 0))} · เงินโอน ฿${fmt((data.summary.transfer ?? 0) + (data.summary.lostCardIncomeTransfer ?? 0))}`, icon: TrendingUp,    grad: 'linear-gradient(135deg,#713F12,#A16207)', glow: 'rgba(161,98,7,0.22)'  },
                 { label: 'ค่าปรับรวม',      value: `฿${fmt(data.summary.fineTotal ?? 0)}`,    sub: 'รายละเอียดค่าปรับ',                  icon: AlertTriangle, grad: 'linear-gradient(135deg,#7F1D1D,#DC2626)', glow: 'rgba(220,38,38,0.22)'  },
                 { label: 'คืนค่าปรับบัตรหาย', value: `฿${fmt(data.summary.lostFineRefunds ?? 0)}`, sub: `เงินสด ฿${fmt(data.summary.lostFineRefundCash ?? 0)} · เงินโอน ฿${fmt(data.summary.lostFineRefundTransfer ?? 0)}`, icon: RefreshCw, grad: 'linear-gradient(135deg,#14532D,#16A34A)', glow: 'rgba(22,163,74,0.22)' },
-                { label: 'Hold รอครบ 30 วัน', value: `฿${fmt(data.summary.lostCardHold ?? 0)}`, sub: 'ค่าปรับบัตรหายที่ยังรอดำเนินการ', icon: History, grad: 'linear-gradient(135deg,#334155,#64748B)', glow: 'rgba(100,116,139,0.22)' },
-                { label: 'รายได้บัตรหาย', value: `฿${fmt(data.summary.lostCardIncome ?? 0)}`, sub: 'ไม่คืนบัตรภายใน 30 วัน', icon: ArrowUpRight, grad: 'linear-gradient(135deg,#065F46,#10B981)', glow: 'rgba(16,185,129,0.22)' },
+                { label: 'Hold รอครบ 3 วัน (ทดสอบ)', value: `฿${fmt(data.summary.lostCardHold ?? 0)}`, sub: 'ค่าปรับบัตรหายที่ยังรอดำเนินการ', icon: History, grad: 'linear-gradient(135deg,#334155,#64748B)', glow: 'rgba(100,116,139,0.22)' },
+                { label: 'รายได้บัตรหาย', value: `฿${fmt(data.summary.lostCardIncome ?? 0)}`, sub: 'ไม่คืนบัตรภายใน 3 วัน (ทดสอบ)', icon: ArrowUpRight, grad: 'linear-gradient(135deg,#065F46,#10B981)', glow: 'rgba(16,185,129,0.22)' },
               ].map(k => {
                 const Icon = k.icon
                 return (
